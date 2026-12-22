@@ -1,0 +1,10 @@
+statsmodels>=0.14
+pmdarima
+pandas
+numpy
+scipy
+matplotlib
+seaborn
+plotly
+kaleido
+jupyter
