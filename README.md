@@ -1,6 +1,6 @@
 # Forecast de ventas con SARIMAX y palancas de negocio
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/BiancoUrbina/forecast-sarimax-palancas/blob/main/forecast_sarimax_palancas.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bu-datacontrol/forecast-sarimax-palancas/blob/main/forecast_sarimax_palancas.ipynb)
 
 Proyecto de forecasting para **planificación comercial**: proyectar 12 meses de ventas explicando qué las mueve (marketing, promociones, precio y actividad económica), para planificar con escenarios, medir la sensibilidad de cada palanca y estimar la probabilidad de cumplir metas.
 
