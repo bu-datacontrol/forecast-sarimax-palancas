@@ -4,7 +4,13 @@
 
 Proyecto de forecasting para **planificación comercial**: proyectar 12 meses de ventas explicando qué las mueve (marketing, promociones, precio y actividad económica), para planificar con escenarios, medir la sensibilidad de cada palanca y estimar la probabilidad de cumplir metas.
 
-> **Datos sintéticos con efectos conocidos.** El dataset se generó con efectos definidos (por ejemplo, un mes con promoción suma 60 unidades). Eso permite comprobar si el modelo **recupera los efectos verdaderos**, una validación que con datos reales no es posible. El dataset no se incluye en el repositorio.
+> **Datos sintéticos con efectos conocidos.** El dataset se generó con efectos definidos (por ejemplo, un mes con promoción suma 60 unidades). Eso permite comprobar si el modelo **recupera los efectos verdaderos**, una validación que con datos reales no es posible. El CSV no se incluye en el repositorio; el tablero muestra la serie histórica.
+
+### ▶ [Abrir el simulador interactivo](https://bu-datacontrol.github.io/forecast-sarimax-palancas/)
+
+Mueve las palancas (marketing, promociones, precio e IMACEC), fija una meta anual y ve al instante el forecast 2025, la banda P10–P90 y la probabilidad de cumplirla. Usa los coeficientes y las 1.000 trayectorias de Monte Carlo del modelo, con el mismo resultado exacto que el notebook.
+
+![Simulador de planificación](images/06_tablero_simulador.png)
 
 ![Análisis exploratorio](images/00_exploratorio.png)
 
@@ -71,6 +77,7 @@ Con estos efectos, la brecha hacia una meta se traduce en costo. Llegar a +5% so
 | 8 | Forecast 2025 con supuestos explícitos, escenarios de palancas y sensibilidad |
 | 9 | Monte Carlo, percentiles P10/P50/P90, probabilidad de cumplir metas y brecha traducida a palancas |
 | 10 | Exportación de escenarios y metadata de gobernanza a CSV para Power BI |
+| 11 | Verificación de linealidad y exportación de datos para el tablero interactivo |
 
 ## Limitaciones
 
@@ -91,3 +98,20 @@ jupyter notebook forecast_sarimax_palancas.ipynb
 El CSV esperado tiene las columnas `Fecha` (fin de mes), `Valor`, `marketing`, `promo`, `precio` e `imacec`.
 
 **Stack:** Python · statsmodels · pmdarima · pandas · NumPy · SciPy · Matplotlib · Seaborn · Plotly
+
+## Tablero interactivo
+
+`index.html` es un solo archivo, sin librerías externas. Se regenera en dos pasos: la sección 11 del notebook exporta `dashboard/datos_modelo.json` y luego:
+
+```bash
+python dashboard/build_dashboard.py
+```
+
+| Pestaña | Qué muestra |
+|---|---|
+| Simulador de planificación | Escenarios conservador, base y agresivo; palancas ajustables mes a mes; forecast con banda P10–P90; meta anual con su probabilidad y la brecha traducida a marketing o promociones |
+| Riesgo y metas | Curva de probabilidad según la meta (clic para fijarla), distribución del total anual y metas de referencia por nivel de confianza |
+| Modelo y validación | Backtesting contra SARIMA y naïve estacional, error por modelo, efectos estimados vs. verdaderos y sensibilidad de cada palanca |
+| Historia 2019–2024 | Ventas mensuales con los meses de promoción y la evolución de cada variable |
+
+**Por qué el simulador es exacto:** en una regresión con errores ARIMA, el forecast medio es lineal en las variables exógenas, y cambiar las exógenas desplaza cada trayectoria simulada en la misma cantidad. La sección 11 lo verifica contra statsmodels, y el generador comprueba que los escenarios conservador y agresivo coinciden con el notebook.

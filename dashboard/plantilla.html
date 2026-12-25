@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forecast SARIMAX · Simulador de palancas de negocio</title>
+<style>
+:root{--navy:#1B2A41;--navy2:#2F4858;--gold:#A8894F;--txt:#191919;--gris:#666;--borde:#E1E4E8;--fondo:#F4F5F7;
+  --sombra:0 1px 2px rgba(20,30,45,.04),0 2px 6px rgba(20,30,45,.06);
+  --azul:#257de0;--nar:#f47230;--ok:#00b894;--ko:#dc3c3d;--ama:#f2a600;--cur:#9AA3B0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--txt);font:13.5px/1.45 'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.barra{background:var(--navy);color:#fff;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.barra span{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#9AA3B8}
+.barra strong{font-size:16px;font-weight:600}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:600 12.5px 'Segoe UI',Arial,sans-serif;color:#C9D1E0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:7px 13px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--navy);border-color:#fff}
+main{max-width:1440px;margin:0 auto;padding:14px 22px 30px}
+.intro{background:#fff;border:1px solid var(--borde);border-left:4px solid var(--gold);border-radius:9px;padding:10px 14px;margin-bottom:12px;box-shadow:var(--sombra)}
+.intro b{color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--borde);border-top:3px solid var(--navy2);border-radius:9px;padding:9px 12px;box-shadow:var(--sombra);min-width:0}
+.kpi h3{margin:0;font-size:9.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--gris)}
+.kpi .v{font-size:1.4rem;font-weight:700;color:var(--navy);margin:2px 0;white-space:nowrap}
+.kpi .s{font-size:11px;color:var(--gris)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--borde);border-radius:9px;padding:12px 14px;box-shadow:var(--sombra);min-width:0}
+.card h2{margin:0 0 2px;font-size:13.5px;color:var(--navy)}
+.card .sub{margin:0 0 9px;font-size:11.5px;color:var(--gris)}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:'Segoe UI',Roboto,Arial,sans-serif}
+.eje{font-size:10.5px;fill:#666}.lbl{font-size:11px;fill:#191919}.lblb{font-size:11px;fill:#191919;font-weight:700}.rej{stroke:#EEF0F2}
+.palanca{border:1px solid var(--borde);border-radius:9px;padding:9px 11px;margin-bottom:8px}
+.palanca h4{margin:0 0 2px;font-size:12.5px;color:var(--navy);display:flex;justify-content:space-between;gap:8px}
+.palanca h4 output{font-weight:700;color:var(--navy);white-space:nowrap}
+.palanca p{margin:0 0 6px;font-size:11px;color:var(--gris)}
+.palanca input[type=range]{width:100%;accent-color:var(--navy)}
+.meses{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.meses button{all:unset;cursor:pointer;text-align:center;font-size:10.5px;padding:5px 0;border-radius:5px;border:1px solid var(--borde);background:#fff}
+.meses button[aria-pressed="true"]{background:var(--nar);border-color:var(--nar);color:#fff;font-weight:700}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.presets button{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:6px 11px;border-radius:7px;border:1px solid var(--borde);background:#fff;color:var(--navy)}
+.presets button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.meta input[type=number]{font:inherit;font-weight:700;width:110px;padding:5px 8px;border:1px solid var(--borde);border-radius:6px}
+.prob{font-size:1.9rem;font-weight:700;line-height:1}
+.brecha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.brecha div{background:#F7F8FA;border-radius:8px;padding:8px 10px;font-size:11.5px}
+.brecha b{display:block;font-size:1.05rem;color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--gris);text-align:right;padding:6px 7px;border-bottom:1px solid var(--borde);white-space:nowrap}
+td{padding:5px 7px;border-bottom:1px solid #F1F2F4;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.l,td.l{text-align:left}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;margin:2px 0 6px}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}.leyenda i{width:14px;height:3px;display:inline-block;border-radius:2px}
+.tip{position:fixed;pointer-events:none;background:#1B2A41;color:#fff;font-size:11.5px;padding:7px 9px;border-radius:6px;opacity:0;transition:opacity .08s;z-index:20;max-width:300px}
+.tip b{display:block}
+.nota{font-size:11px;color:var(--gris);margin-top:12px}
+.tabla-scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media(max-width:1100px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.brecha{grid-template-columns:1fr}.meses{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="barra">
+  <div><span>Portafolio · Forecasting con SARIMAX</span><strong>Forecast de ventas 2025 y palancas de negocio</strong></div>
+  <nav class="tabs">
+    <button data-tab="sim" aria-selected="true">Simulador de planificación</button>
+    <button data-tab="riesgo" aria-selected="false">Riesgo y metas</button>
+    <button data-tab="modelo" aria-selected="false">Modelo y validación</button>
+    <button data-tab="hist" aria-selected="false">Historia 2019–2024</button>
+  </nav>
+</header>
+<main>
+<section id="tab-sim">
+  <div class="intro"><b>¿Cuánto venderemos en 2025 y qué palanca mueve más la venta?</b> Ajusta el plan de marketing, promociones y precio, y el supuesto de actividad económica (IMACEC).
+    El forecast se recalcula con los coeficientes del modelo, <b>con el mismo resultado exacto que el notebook</b>.</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card c4">
+      <h2>Plan comercial 2025</h2><p class="sub">Parte de un escenario y ajusta cada palanca</p>
+      <div class="presets" id="presets"><button data-p="cons">Conservador</button><button data-p="base" aria-pressed="true">Base</button><button data-p="agr">Agresivo</button></div>
+      <div class="palanca"><h4>Inversión en marketing <output id="o-mkt"></output></h4><p>Cambio sobre el plan mensual (que replica 2024)</p><input type="range" id="s-mkt" min="-30" max="60" step="5" value="0" aria-label="Cambio en marketing"></div>
+      <div class="palanca"><h4>Meses con promoción <output id="o-promo"></output></h4><p>Haz clic en un mes para activar o quitar la promoción</p><div class="meses" id="meses"></div></div>
+      <div class="palanca"><h4>Índice de precio <output id="o-precio"></output></h4><p>Cambio sobre el último precio (dic-2024)</p><input type="range" id="s-precio" min="-10" max="10" step="1" value="0" aria-label="Cambio en precio"></div>
+      <div class="palanca"><h4>Crecimiento del IMACEC <output id="o-imacec"></output></h4><p>Supuesto externo, no controlable · base = crecimiento anual de los últimos 3 años</p><input type="range" id="s-imacec" min="-3" max="6" step="0.1" aria-label="Crecimiento del IMACEC"></div>
+    </div>
+    <div class="card c8">
+      <h2>Forecast mensual 2025</h2><p class="sub">Histórico 2022–2024 · escenario simulado con banda P10–P90 (Monte Carlo, 1.000 trayectorias) · pasa el mouse por los meses</p>
+      <div class="leyenda"><span><i style="background:var(--navy2)"></i>Histórico</span><span><i style="background:var(--azul);height:4px"></i>Escenario simulado</span><span><i style="background:var(--cur)"></i>Base</span><span><i style="background:rgba(37,125,224,.25);height:10px"></i>P10–P90</span></div>
+      <div id="g-fc"></div>
+      <div class="card" style="margin-top:10px;box-shadow:none">
+        <div class="meta"><b style="color:var(--navy)">Meta anual 2025:</b><input type="number" id="meta" step="50" aria-label="Meta anual en unidades"> unidades
+          <span style="margin-left:auto;display:flex;align-items:center;gap:10px"><span class="sub" style="margin:0">Probabilidad de cumplirla</span><span class="prob" id="prob"></span></span></div>
+        <div class="brecha" id="brecha"></div>
+      </div>
+    </div>
+    <div class="card c12"><h2>Detalle mensual</h2><p class="sub">Unidades · el escenario simulado se compara con el base del notebook</p><div class="tabla-scroll" id="t-mes"></div></div>
+  </div>
+</section>
+
+<section id="tab-riesgo" hidden>
+  <div class="grid">
+    <div class="card c7"><h2>Curva de riesgo: probabilidad de alcanzar cada meta anual</h2><p class="sub">Para el escenario del simulador · haz clic en la curva para fijar la meta</p><div class="leyenda" id="ley-curva"></div><div id="g-curva"></div></div>
+    <div class="card c5"><h2>Distribución del total 2025</h2><p class="sub">1.000 trayectorias simuladas del escenario · línea roja = meta</p><div id="g-dist"></div></div>
+    <div class="card c12"><h2>Metas de referencia</h2><p class="sub">Qué meta fijar según el nivel de confianza que pida la gerencia</p><div class="tabla-scroll" id="t-metas"></div></div>
+  </div>
+</section>
+
+<section id="tab-modelo" hidden>
+  <div class="grid">
+    <div class="card c8"><h2>Validación fuera de muestra (backtesting)</h2><p class="sub">Pronóstico a 12 meses desde dic-2022 y dic-2023, comparado con lo que realmente se vendió</p>
+      <div class="leyenda" id="ley-bt"></div><div id="g-bt"></div></div>
+    <div class="card c4"><h2>Error por modelo</h2><p class="sub">MAPE en los 24 meses de prueba (menor es mejor)</p><div id="g-mape"></div><div class="tabla-scroll" id="t-bt" style="margin-top:8px"></div></div>
+    <div class="card c6"><h2>¿El modelo recupera los efectos reales?</h2><p class="sub">Datos sintéticos: se conoce el efecto verdadero de cada palanca · punto = estimado, barra = IC 95 %, rombo = verdadero</p><div id="g-coef"></div><div class="tabla-scroll" id="t-coef"></div></div>
+    <div class="card c6"><h2>Sensibilidad: ¿qué palanca mueve más la venta anual?</h2><p class="sub">Cambio en el total 2025 del escenario simulado ante ±10 % (promoción: ±1 mes)</p><div id="g-sens"></div></div>
+  </div>
+</section>
+
+<section id="tab-hist" hidden>
+  <div class="grid">
+    <div class="card c12"><h2>Ventas mensuales 2019–2024</h2><p class="sub">Unidades · los puntos naranjos son meses con promoción</p><div id="g-hist"></div></div>
+    <div class="card c4"><h2>Inversión en marketing</h2><p class="sub">Unidades de inversión por mes</p><div id="g-h-mkt"></div></div>
+    <div class="card c4"><h2>Índice de precio</h2><p class="sub">Base 100 = ene-2019</p><div id="g-h-precio"></div></div>
+    <div class="card c4"><h2>IMACEC</h2><p class="sub">Índice de actividad económica</p><div id="g-h-imacec"></div></div>
+  </div>
+</section>
+<p class="nota" id="nota"></p>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const D=/*__DATA__*/null;
+const NS="http://www.w3.org/2000/svg", V=["marketing","promo","precio","imacec"], H=D.fc_fecha.length, N=D.sims[0].length;
+const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const lblMes=f=>MES[+f.slice(5,7)-1]+"-"+f.slice(2,4);
+const nf=(v,d=0)=>(v==null||isNaN(v))?"—":v.toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=(v,d=1)=>Math.abs(v)<5*Math.pow(10,-d-3)?nf(0,d)+" %":(v>=0?"+":"−")+nf(Math.abs(v)*100,d)+" %";
+const cuantil=(a,q)=>{const s=[...a].sort((x,y)=>x-y),p=(s.length-1)*q,b=Math.floor(p);return s[b]+(s[Math.min(b+1,s.length-1)]-s[b])*(p-b);};
+const suma=a=>a.reduce((x,y)=>x+y,0);
+const tip=document.getElementById("tip");
+const showTip=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-310)+"px";tip.style.top=(e.clientY+14)+"px";};
+const hideTip=()=>tip.style.opacity=0;
+function el(t,a={},p){const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n;}
+function svgIn(id,h){const host=document.getElementById(id);host.innerHTML="";const W=Math.max(host.clientWidth,220);return [el("svg",{viewBox:`0 0 ${W} ${h}`,height:h},host),W];}
+function txt(p,x,y,t,cls="eje",an="start",ex={}){const {fill,...r}=ex;const n=el("text",{x,y,class:cls,"text-anchor":an,...r},p);if(fill)n.style.fill=fill;n.textContent=t;return n;}
+function hover(n,h){n.addEventListener("mousemove",e=>showTip(e,typeof h==="function"?h():h));n.addEventListener("mouseleave",hideTip);}
+const linea=(pts)=>pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join("");
+
+/* ---------- estado del plan ---------- */
+const BASE={mkt:0,promo:[...D.X_base.promo],precio:0,imacec:D.crec_imacec*100};
+const PRESET={base:()=>({...BASE,promo:[...D.X_base.promo]}),
+  cons:()=>({...BASE,mkt:-10,promo:D.X_base.promo.map(()=>0)}),
+  agr:()=>({...BASE,mkt:20,promo:D.X_base.promo.map((p,i)=>D.meses_extra_agr.includes(D.fc_fecha[i])?1:p)})};
+let S=PRESET.base();
+function exogenas(st){ // replica las fórmulas del notebook
+  const g=st.imacec/100, ultP=D.X_base.precio[0];
+  return {marketing:D.X_base.marketing.map(m=>m*(1+st.mkt/100)), promo:[...st.promo], precio:D.X_base.precio.map(()=>ultP*(1+st.precio/100)),
+          imacec:D.ult12_imacec.map(v=>Math.round(v*(1+g)*10)/10)};
+}
+function forecast(st){ // forecast = base + Σ beta·(X − X_base): exacto en una regresión con errores ARIMA
+  const X=exogenas(st), delta=D.pred_base.map((_,t)=>V.reduce((a,v)=>a+D.beta[v]*(X[v][t]-D.X_base[v][t]),0));
+  const media=D.pred_base.map((b,t)=>Math.max(b+delta[t],0));
+  const sims=D.sims.map((fila,t)=>fila.map(x=>Math.max(x+delta[t],0)));
+  const tot=Array.from({length:N},(_,j)=>sims.reduce((a,f)=>a+f[j],0));
+  return {X,media,sims,tot,delta};
+}
+const TOT_BASE=suma(D.pred_base), REAL24=D.control.real_2024;
+let meta=Math.round(D.control.meta_anual);
+
+/* ---------- controles ---------- */
+const sM=document.getElementById("s-mkt"), sP=document.getElementById("s-precio"), sI=document.getElementById("s-imacec"), inMeta=document.getElementById("meta");
+const mesesHost=document.getElementById("meses");
+D.fc_fecha.forEach((f,i)=>{const b=document.createElement("button");b.textContent=MES[+f.slice(5,7)-1];b.onclick=()=>{S.promo[i]=S.promo[i]?0:1;marcarPreset(null);actualizar();};mesesHost.appendChild(b);});
+function sincronizar(){sM.value=S.mkt;sP.value=S.precio;sI.value=S.imacec;inMeta.value=meta;
+  [...mesesHost.children].forEach((b,i)=>b.setAttribute("aria-pressed",!!S.promo[i]));
+  document.getElementById("o-mkt").textContent=(S.mkt>=0?"+":"")+S.mkt+" %";
+  document.getElementById("o-promo").textContent=suma(S.promo)+" de 12";
+  document.getElementById("o-precio").textContent=(S.precio>=0?"+":"")+S.precio+" %";
+  document.getElementById("o-imacec").textContent=(S.imacec>=0?"+":"")+nf(S.imacec,1)+" % anual";}
+function marcarPreset(p){document.querySelectorAll("#presets button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===p));}
+document.querySelectorAll("#presets button").forEach(b=>b.onclick=()=>{S=PRESET[b.dataset.p]();marcarPreset(b.dataset.p);actualizar();});
+sM.oninput=()=>{S.mkt=+sM.value;marcarPreset(null);actualizar();};
+sP.oninput=()=>{S.precio=+sP.value;marcarPreset(null);actualizar();};
+sI.oninput=()=>{S.imacec=+sI.value;marcarPreset(null);actualizar();};
+inMeta.oninput=()=>{if(+inMeta.value>0){meta=+inMeta.value;actualizar(false);}};
+
+/* =================== SIMULADOR =================== */
+function simulador(R){
+  const tot=suma(R.media), prob=R.tot.filter(t=>t>=meta).length/N;
+  const tiles=[["Venta 2025 (escenario)",nf(tot)+" u",`${pc(tot/REAL24-1)} vs. 2024 (${nf(REAL24)} u)`],
+    ["Vs. escenario base",pc(tot/TOT_BASE-1),`${tot>=TOT_BASE?"+":""}${nf(tot-TOT_BASE)} unidades`],
+    ["Rango P10–P90",`${nf(cuantil(R.tot,.1)/1000,1)}–${nf(cuantil(R.tot,.9)/1000,1)} mil`,"80 % de las trayectorias simuladas"],
+    ["Prob. de cumplir la meta",nf(prob*100,1)+" %",`meta de ${nf(meta)} u`],
+    ["Error del modelo (MAPE)",nf(D.mape,1)+" %","backtesting de 24 meses"]];
+  document.getElementById("kpis").innerHTML=tiles.map(([h,v,s])=>`<div class="kpi"><h3>${h}</h3><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  const pEl=document.getElementById("prob"); pEl.textContent=nf(prob*100,1)+" %"; pEl.style.color=prob>=.8?"var(--ok)":prob>=.5?"var(--ama)":"var(--ko)";
+  // brecha traducida a palancas
+  const br=meta-tot, mktAnual=suma(R.X.marketing), host=document.getElementById("brecha");
+  if(br<=0) host.innerHTML=`<div style="grid-column:1/-1"><b style="color:var(--ok)">El escenario supera la meta en ${nf(-br)} unidades</b>Con una probabilidad de ${nf(prob*100,1)} % de cumplirla según la simulación.</div>`;
+  else { const libres=12-suma(S.promo), mesesNec=br/D.beta.promo;
+    host.innerHTML=`<div><span>Brecha a cubrir</span><b>${nf(br)} unidades</b>${pc(br/tot)} sobre el escenario</div>
+      <div><span>Solo con marketing</span><b>+${nf(br/D.beta.marketing/mktAnual*100,0)} % de inversión</b>+${nf(br/D.beta.marketing)} unidades de inversión en el año</div>
+      <div><span>Solo con promociones</span><b>${nf(mesesNec,1)} meses más</b>${mesesNec>libres?`imposible: solo quedan ${libres} meses sin promoción`:`quedan ${libres} meses sin promoción`}</div>`; }
+  // gráfico
+  const hi=D.hist.fecha.findIndex(f=>f>="2022-01"), hf=D.hist.fecha.slice(hi), hy=D.hist.y.slice(hi);
+  const fechas=[...hf,...D.fc_fecha], n=fechas.length;
+  const p10=R.sims.map(f=>cuantil(f,.1)), p90=R.sims.map(f=>cuantil(f,.9));
+  const ymin=Math.min(...hy,...p10,...D.pred_base)*.95, ymax=Math.max(...hy,...p90,...D.pred_base)*1.03;
+  const [s,W]=svgIn("g-fc",300), m={l:46,r:12,t:10,b:28}, X=i=>m.l+(W-m.l-m.r)*i/(n-1), Y=v=>300-m.b-(300-m.t-m.b)*(v-ymin)/(ymax-ymin);
+  const paso=Math.pow(10,Math.floor(Math.log10((ymax-ymin)/4))); let tk=Math.ceil(ymin/(paso*2))*paso*2;
+  for(;tk<ymax;tk+=paso*2){el("line",{x1:m.l,x2:W-m.r,y1:Y(tk),y2:Y(tk),class:"rej"},s);txt(s,m.l-6,Y(tk)+3,nf(tk),"eje","end");}
+  fechas.forEach((f,i)=>{if(f.endsWith("-01")||f.endsWith("-07"))txt(s,X(i),300-10,lblMes(f),"eje","middle");});
+  const x0=hf.length; el("rect",{x:X(x0-.5),y:m.t,width:X(n-1)-X(x0-.5)+m.r,height:300-m.t-m.b,fill:"#F7F9FC"},s);
+  txt(s,X(x0)+4,m.t+12,"2025 · forecast","eje");
+  el("path",{d:linea(p90.map((v,t)=>[X(x0+t),Y(v)]))+linea(p10.map((v,t)=>[X(x0+t),Y(v)]).reverse()).replace("M","L")+"Z",fill:"rgba(37,125,224,.2)"},s);
+  el("path",{d:linea(hy.map((v,i)=>[X(i),Y(v)])),fill:"none",stroke:"var(--navy2)","stroke-width":2},s);
+  el("path",{d:linea([[X(x0-1),Y(hy[hy.length-1])],...D.pred_base.map((v,t)=>[X(x0+t),Y(v)])]),fill:"none",stroke:"var(--cur)","stroke-width":2,"stroke-dasharray":"5 4"},s);
+  el("path",{d:linea([[X(x0-1),Y(hy[hy.length-1])],...R.media.map((v,t)=>[X(x0+t),Y(v)])]),fill:"none",stroke:"var(--azul)","stroke-width":3},s);
+  R.media.forEach((v,t)=>{ if(S.promo[t]) el("circle",{cx:X(x0+t),cy:Y(v),r:4.5,fill:"var(--nar)",stroke:"#fff","stroke-width":1.5},s); });
+  const guia=el("line",{x1:0,x2:0,y1:m.t,y2:300-m.b,stroke:"#9AA3B0","stroke-dasharray":"3 3",opacity:0},s);
+  const capa=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:300-m.t-m.b,fill:"transparent"},s);
+  capa.addEventListener("mousemove",e=>{const r=s.getBoundingClientRect(),vx=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(n-1,Math.round((vx-m.l)/(W-m.l-m.r)*(n-1))));
+    guia.setAttribute("x1",X(i));guia.setAttribute("x2",X(i));guia.setAttribute("opacity",1);
+    if(i<x0) showTip(e,`<b>${lblMes(fechas[i])} · real</b>${nf(hy[i])} unidades`);
+    else{const t=i-x0;showTip(e,`<b>${lblMes(fechas[i])} · forecast</b>Escenario: ${nf(R.media[t])} u<br>Base: ${nf(D.pred_base[t])} u<br>P10–P90: ${nf(p10[t])}–${nf(p90[t])}<br>${S.promo[t]?"Con promoción":"Sin promoción"} · marketing ${nf(R.X.marketing[t])}`);}});
+  capa.addEventListener("mouseleave",()=>{hideTip();guia.setAttribute("opacity",0);});
+  // tabla mensual
+  document.getElementById("t-mes").innerHTML=`<table><thead><tr><th class="l">Mes</th><th>Promo</th><th>Marketing</th><th>Precio</th><th>IMACEC</th><th>Base</th><th>Escenario</th><th>Diferencia</th><th>P10</th><th>P90</th><th>Real mismo mes 2024</th></tr></thead><tbody>${
+    D.fc_fecha.map((f,t)=>{const r24=D.hist.y[D.hist.fecha.indexOf("2024-"+f.slice(5,7))];return `<tr><td class="l">${lblMes(f)}</td><td>${S.promo[t]?"Sí":"—"}</td><td>${nf(R.X.marketing[t])}</td><td>${nf(R.X.precio[t],1)}</td><td>${nf(R.X.imacec[t],1)}</td><td>${nf(D.pred_base[t])}</td><td><b>${nf(R.media[t])}</b></td><td>${R.delta[t]>=0?"+":""}${nf(R.media[t]-D.pred_base[t])}</td><td>${nf(p10[t])}</td><td>${nf(p90[t])}</td><td>${nf(r24)}</td></tr>`;}).join("")}
+    <tr><td class="l"><b>Total</b></td><td>${suma(S.promo)}</td><td>${nf(suma(R.X.marketing))}</td><td></td><td></td><td><b>${nf(TOT_BASE)}</b></td><td><b>${nf(tot)}</b></td><td><b>${tot>=TOT_BASE?"+":""}${nf(tot-TOT_BASE)}</b></td><td>${nf(cuantil(R.tot,.1))}</td><td>${nf(cuantil(R.tot,.9))}</td><td>${nf(REAL24)}</td></tr></tbody></table>`;
+}
+
+/* =================== RIESGO =================== */
+function riesgo(R){
+  const lo=Math.min(cuantil(R.tot,.001),meta)*.998, hi=Math.max(cuantil(R.tot,.999),meta)*1.002;
+  const [s,W]=svgIn("g-curva",280), m={l:44,r:14,t:12,b:34}, X=v=>m.l+(W-m.l-m.r)*(v-lo)/(hi-lo), Y=p=>280-m.b-(280-m.t-m.b)*p;
+  [0,.25,.5,.75,1].forEach(p=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(p),y2:Y(p),class:"rej"},s);txt(s,m.l-6,Y(p)+3,p*100+"%","eje","end");});
+  const orden=[...R.tot].sort((a,b)=>a-b), pts=[]; for(let k=0;k<=120;k++){const v=lo+(hi-lo)*k/120;pts.push([X(v),Y(orden.filter(t=>t>=v).length/N)]);}
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;txt(s,X(v),280-14,nf(v),"eje","middle");}
+  txt(s,(W)/2,280,"Meta anual (unidades)","eje","middle");
+  el("path",{d:linea(pts),fill:"none",stroke:"var(--azul)","stroke-width":3},s);
+  const marcas=[[cuantil(R.tot,.2),"80 % de prob.","var(--ok)"],[cuantil(R.tot,.5),"50 %","var(--azul)"],[meta,"Meta","var(--ko)"]];
+  marcas.forEach(([v,t,c])=>{if(v<lo||v>hi)return;el("line",{x1:X(v),x2:X(v),y1:m.t,y2:280-m.b,stroke:c,"stroke-dasharray":"5 4","stroke-width":1.6},s);});
+  document.getElementById("ley-curva").innerHTML=marcas.map(([v,t,c])=>`<span><i style="background:${c}"></i>${t}: <b>${nf(v)}</b>${t==="Meta"?` · ${nf(orden.filter(x=>x>=v).length/N*100,1)} % de probabilidad`:""}</span>`).join("");
+  const capa=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:280-m.t-m.b,fill:"transparent",style:"cursor:crosshair"},s);
+  const val=e=>{const r=s.getBoundingClientRect(),vx=(e.clientX-r.left)*W/r.width;return lo+(hi-lo)*(vx-m.l)/(W-m.l-m.r);};
+  capa.addEventListener("mousemove",e=>{const v=val(e);showTip(e,`<b>Meta ${nf(v)} u</b>Probabilidad de cumplirla: ${nf(orden.filter(t=>t>=v).length/N*100,1)} %<br>Clic para fijarla`);});
+  capa.addEventListener("mouseleave",hideTip); capa.addEventListener("click",e=>{meta=Math.round(val(e)/10)*10;actualizar(false);});
+  // histograma
+  const [s2,W2]=svgIn("g-dist",280), nb=24, mn=Math.min(...R.tot,meta), mx=Math.max(...R.tot,meta), w=(mx-mn)/nb||1;
+  const cnt=Array(nb).fill(0); R.tot.forEach(t=>cnt[Math.min(nb-1,Math.floor((t-mn)/w))]++);
+  const top=Math.max(...cnt), m2={l:34,r:10,t:10,b:34}, X2=v=>m2.l+(W2-m2.l-m2.r)*(v-mn)/(mx-mn||1), Y2=c=>280-m2.b-(280-m2.t-m2.b)*c/top;
+  cnt.forEach((c,k)=>{const x=X2(mn+k*w),r=el("rect",{x:x+1,y:Y2(c),width:Math.max(X2(mn+(k+1)*w)-x-2,1),height:Y2(0)-Y2(c),rx:2,fill:mn+(k+.5)*w>=meta?"var(--ok)":"var(--navy2)"},s2);
+    r.addEventListener("mousemove",e=>showTip(e,`<b>${nf(mn+k*w)}–${nf(mn+(k+1)*w)} u</b>${c} trayectorias`));r.addEventListener("mouseleave",hideTip);});
+  [0,.5,1].forEach(f=>{const v=Math.round(top*f);txt(s2,m2.l-5,Y2(v)+3,v,"eje","end");});
+  for(let k=0;k<=3;k++){const v=mn+(mx-mn)*k/3;txt(s2,X2(v),280-16,nf(v),"eje","middle");}
+  el("line",{x1:X2(meta),x2:X2(meta),y1:m2.t,y2:280-m2.b,stroke:"var(--ko)","stroke-width":2,"stroke-dasharray":"5 4"},s2);
+  txt(s2,W2/2,280,"verde = trayectorias que cumplen la meta","eje","middle");
+  const filas=[[.9,"Muy conservadora"],[.8,"Prudente (recomendada para presupuesto)"],[.5,"Esperada (P50)"],[.2,"Desafiante"],[.1,"Muy desafiante"]];
+  document.getElementById("t-metas").innerHTML=`<table><thead><tr><th class="l">Tipo de meta</th><th>Probabilidad de cumplirla</th><th>Meta anual (u)</th><th>Vs. 2024</th><th>Vs. escenario</th></tr></thead><tbody>${
+    filas.map(([p,t])=>{const v=cuantil(R.tot,1-p);return `<tr><td class="l">${t}</td><td>${nf(p*100)} %</td><td><b>${nf(v)}</b></td><td>${pc(v/REAL24-1)}</td><td>${pc(v/suma(R.media)-1)}</td></tr>`;}).join("")}</tbody></table>`;
+}
+
+/* =================== MODELO =================== */
+const COLBT={"Real":"#191919","SARIMAX (con palancas)":"var(--azul)","SARIMA (sin palancas)":"var(--nar)","Naïve estacional":"var(--cur)","SARIMAX sin D (AutoARIMA libre, descartado)":"var(--ama)"};
+function modelo(R){
+  const series=["Real","SARIMAX (con palancas)","SARIMA (sin palancas)","Naïve estacional"];
+  document.getElementById("ley-bt").innerHTML=series.map(k=>`<span><i style="background:${COLBT[k]}"></i>${k}</span>`).join("");
+  const f=D.bt.fecha, n=f.length, todos=series.flatMap(k=>D.bt[k]), lo=Math.min(...todos)*.97, hi=Math.max(...todos)*1.02;
+  const [s,W]=svgIn("g-bt",280), m={l:46,r:10,t:10,b:28}, X=i=>m.l+(W-m.l-m.r)*i/(n-1), Y=v=>280-m.b-(280-m.t-m.b)*(v-lo)/(hi-lo);
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),class:"rej"},s);txt(s,m.l-6,Y(v)+3,nf(v),"eje","end");}
+  f.forEach((x,i)=>{if(i%3===0)txt(s,X(i),280-10,lblMes(x),"eje","middle");});
+  el("line",{x1:X(11.5),x2:X(11.5),y1:m.t,y2:280-m.b,stroke:"#9AA3B0","stroke-dasharray":"4 3"},s);
+  series.forEach(k=>el("path",{d:linea(D.bt[k].map((v,i)=>[X(i),Y(v)])),fill:"none",stroke:COLBT[k],"stroke-width":k==="Real"||k.startsWith("SARIMAX")?2.4:1.6,"stroke-dasharray":k.startsWith("Naïve")?"4 3":k.startsWith("SARIMA ")?"6 3":"none"},s));
+  const capa=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:280-m.t-m.b,fill:"transparent"},s);
+  capa.addEventListener("mousemove",e=>{const r=s.getBoundingClientRect(),vx=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(n-1,Math.round((vx-m.l)/(W-m.l-m.r)*(n-1))));
+    showTip(e,`<b>${lblMes(f[i])}</b>`+series.map(k=>`${k}: ${nf(D.bt[k][i])}${k==="Real"?"":` (${nf((D.bt[k][i]/D.bt.Real[i]-1)*100,1)} %)`}`).join("<br>"));});
+  capa.addEventListener("mouseleave",hideTip);
+  const met=D.bt_metricas, mxm=Math.max(...met.map(x=>x["MAPE %"]));
+  const [s2,W2]=svgIn("g-mape",met.length*30+6);
+  met.forEach((x,i)=>{const y=i*30+4,w=(W2-170)*x["MAPE %"]/mxm,c=COLBT[x.modelo]||"var(--cur)";
+    const lab=x.modelo.replace(" (AutoARIMA libre, descartado)"," (descartado)");txt(s2,120,y+15,lab.length>20?lab.slice(0,19)+"…":lab,"lbl","end");
+    const r=el("rect",{x:126,y:y+5,width:Math.max(w,2),height:16,rx:3,fill:c},s2);txt(s2,130+w,y+17,nf(x["MAPE %"],1)+" %","lblb");
+    r.addEventListener("mousemove",e=>showTip(e,`<b>${x.modelo}</b>MAPE ${nf(x["MAPE %"],2)} % · RMSE ${nf(x.RMSE,1)}`));r.addEventListener("mouseleave",hideTip);});
+  document.getElementById("t-bt").innerHTML=`<table><thead><tr><th class="l">Modelo</th><th>2023</th><th>2024</th><th>RMSE</th></tr></thead><tbody>${met.map(x=>`<tr><td class="l">${x.modelo.replace(" (AutoARIMA libre, descartado)"," (desc.)")}</td><td>${nf(x["MAPE 2023 %"],1)} %</td><td>${nf(x["MAPE 2024 %"],1)} %</td><td>${nf(x.RMSE,0)}</td></tr>`).join("")}</tbody></table>`;
+  // coeficientes: un mini gráfico por variable (escalas distintas)
+  const NOM={marketing:"Marketing (por unidad)",promo:"Promoción (por mes)",precio:"Precio (por punto)",imacec:"IMACEC (por punto)"};
+  const [s3,W3]=svgIn("g-coef",D.coef.length*40+8);
+  D.coef.forEach((c,i)=>{const y=i*40+20, lo=Math.min(c.lo,c.verdadero,0), hi=Math.max(c.hi,c.verdadero,0), pad=(hi-lo)*.15||1, a=lo-pad, b=hi+pad, x0=170, x1=W3-20, X=v=>x0+(x1-x0)*(v-a)/(b-a);
+    txt(s3,x0-10,y+4,NOM[c.var],"lbl","end"); el("line",{x1:x0,x2:x1,y1:y,y2:y,class:"rej"},s3);
+    el("line",{x1:X(0),x2:X(0),y1:y-12,y2:y+12,stroke:"#C9CED6"},s3);
+    el("line",{x1:X(c.lo),x2:X(c.hi),y1:y,y2:y,stroke:"var(--navy2)","stroke-width":3,"stroke-linecap":"round"},s3);
+    const p=el("circle",{cx:X(c.est),cy:y,r:6,fill:"var(--navy2)",stroke:"#fff","stroke-width":2},s3);
+    el("path",{d:`M${X(c.verdadero)},${y-7}l6,7l-6,7l-6,-7z`,fill:"var(--gold)",stroke:"#fff","stroke-width":1},s3);
+    hover(p,`<b>${NOM[c.var]}</b>Estimado ${nf(c.est,2)} · IC 95 % [${nf(c.lo,2)}; ${nf(c.hi,2)}]<br>Verdadero ${nf(c.verdadero,2)} · p-valor ${c.p<1e-4?"< 0,0001":nf(c.p,4)}`);});
+  document.getElementById("t-coef").innerHTML=`<table><thead><tr><th class="l">Palanca</th><th>Verdadero</th><th>Estimado</th><th>IC 95 %</th><th>¿Dentro?</th></tr></thead><tbody>${
+    D.coef.map(c=>`<tr><td class="l">${NOM[c.var]}</td><td>${nf(c.verdadero,2)}</td><td><b>${nf(c.est,2)}</b></td><td>${nf(c.lo,2)} a ${nf(c.hi,2)}</td><td>${c.verdadero>=c.lo&&c.verdadero<=c.hi?"Sí":"No"}</td></tr>`).join("")}</tbody></table>`;
+  // sensibilidad (exacta): ±10 % en cada variable continua, ±1 mes de promoción
+  const XR=R.X, sens=[
+    {k:"Marketing ±10 %",v:D.beta.marketing*.1*suma(XR.marketing)},
+    {k:"IMACEC ±10 %",v:D.beta.imacec*.1*suma(XR.imacec)},
+    {k:"Precio ±10 %",v:D.beta.precio*.1*suma(XR.precio)},
+    {k:"Promoción ±1 mes",v:D.beta.promo}].sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+  const [s4,W4]=svgIn("g-sens",sens.length*42+30), mxs=Math.max(...sens.map(x=>Math.abs(x.v))), cx=W4/2+30, ww=Math.min(W4-cx-140, cx-150);
+  txt(s4,cx-ww/2,14,"Baja de la variable","eje","middle"); txt(s4,cx+ww/2,14,"Alza de la variable","eje","middle");
+  sens.forEach((x,i)=>{const y=i*42+24, w=ww*Math.abs(x.v)/mxs, sube=x.v>=0;
+    txt(s4,cx-ww-12,y+15,x.k,"lbl","end");
+    const r1=el("rect",{x:cx-w,y:y+4,width:w,height:18,rx:3,fill:sube?"var(--ko)":"var(--ok)"},s4), r2=el("rect",{x:cx,y:y+4,width:w,height:18,rx:3,fill:sube?"var(--ok)":"var(--ko)"},s4);
+    txt(s4,cx+w+6,y+17,`${x.v>=0?"+":"−"}${nf(Math.abs(x.v))} u (${nf(Math.abs(x.v)/suma(R.media)*100,1)} %)`,"lblb");
+    [r1,r2].forEach(r=>hover(r,`<b>${x.k}</b>Cambio en el total anual: ±${nf(Math.abs(x.v))} unidades${x.k.startsWith("Precio")?"<br>Un alza de precio reduce la venta":""}`));});
+  el("line",{x1:cx,x2:cx,y1:20,y2:sens.length*42+26,stroke:"#9AA3B0"},s4);
+}
+
+/* =================== HISTORIA =================== */
+function serie(id,f,y,{h=180,color="var(--navy2)",puntos=null}={}){
+  const n=f.length, lo=Math.min(...y)*.97, hi=Math.max(...y)*1.02, [s,W]=svgIn(id,h), m={l:42,r:8,t:8,b:24}, X=i=>m.l+(W-m.l-m.r)*i/(n-1), Y=v=>h-m.b-(h-m.t-m.b)*(v-lo)/(hi-lo);
+  for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),class:"rej"},s);txt(s,m.l-5,Y(v)+3,nf(v),"eje","end");}
+  f.forEach((x,i)=>{if(x.endsWith("-01"))txt(s,X(i),h-8,x.slice(0,4),"eje","middle");});
+  el("path",{d:linea(y.map((v,i)=>[X(i),Y(v)])),fill:"none",stroke:color,"stroke-width":2},s);
+  if(puntos) y.forEach((v,i)=>{if(puntos[i])el("circle",{cx:X(i),cy:Y(v),r:3.5,fill:"var(--nar)"},s);});
+  const capa=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:h-m.t-m.b,fill:"transparent"},s);
+  capa.addEventListener("mousemove",e=>{const r=s.getBoundingClientRect(),vx=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(n-1,Math.round((vx-m.l)/(W-m.l-m.r)*(n-1))));showTip(e,`<b>${lblMes(f[i])}</b>${nf(y[i],1)}${puntos&&puntos[i]?" · con promoción":""}`);});
+  capa.addEventListener("mouseleave",hideTip);
+}
+function historia(){const h=D.hist;serie("g-hist",h.fecha,h.y,{h:260,puntos:h.promo});serie("g-h-mkt",h.fecha,h.marketing);serie("g-h-precio",h.fecha,h.precio);serie("g-h-imacec",h.fecha,h.imacec);}
+
+/* ---------- orquestación ---------- */
+let actual="sim";
+function actualizar(sync=true){ if(sync) sincronizar(); else inMeta.value=meta; const R=forecast(S);
+  if(actual==="sim")simulador(R); if(actual==="riesgo")riesgo(R); if(actual==="modelo")modelo(R); if(actual==="hist")historia(); }
+function abrir(t){actual=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));["sim","riesgo","modelo","hist"].forEach(x=>document.getElementById("tab-"+x).hidden=x!==t);actualizar();}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>abrir(b.dataset.tab));
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>actualizar(),150);});
+document.getElementById("nota").innerHTML=D.nota;
+abrir("sim");
+</script>
+</body>
+</html>
